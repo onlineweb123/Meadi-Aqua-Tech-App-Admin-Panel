@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Customer Feedback | Meadi Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --primary: #0077b6;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --warning-light: #fef3c7;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text-main);
+            line-height: 1.5;
+        }
+
+        header {
+            height: 65px;
+            background: var(--card);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+        }
+
+        .header-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .main {
+            max-width: 750px;
+            margin: 0 auto;
+            padding: 20px 16px 80px;
+        }
+
+        .search-box {
+            background: var(--card);
+            padding: 12px;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            margin-bottom: 18px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 1.5px solid #cbd5e1;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary);
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 0 4px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-sub);
+        }
+
+        .count-badge {
+            background: var(--primary);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .feedback-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .fb-card {
+            background: var(--card);
+            border-radius: 20px;
+            padding: 18px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            border: 1px solid var(--border);
+        }
+
+        .fb-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .user-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .user-title span {
+            font-weight: 500;
+            color: var(--text-sub);
+            font-size: 14px;
+        }
+
+        .star-badge {
+            background: var(--warning-light);
+            color: #b45309;
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .meta-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .pill {
+            background: #f1f5f9;
+            color: var(--text-main);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .comment-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 13px 15px;
+            font-size: 14px;
+            color: var(--text-main);
+            margin-bottom: 14px;
+            white-space: pre-wrap;
+        }
+
+        .fb-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #f1f5f9;
+            padding-top: 12px;
+        }
+
+        .date-text {
+            font-size: 12px;
+            color: var(--text-sub);
+            font-weight: 500;
+        }
+
+        .btn-delete {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-width: 78px;
+        }
+
+        .btn-delete:active { transform: scale(0.96); }
+
+        .loader-wrap {
+            text-align: center;
+            padding: 50px 20px;
+            color: var(--text-sub);
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .spinner {
+            width: 28px;
+            height: 28px;
+            border: 3px solid #cbd5e1;
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        .btn-spinner {
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        .btn-delete.loading .btn-spinner { display: inline-block; }
+        .btn-delete.loading .btn-label { display: none; }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-title">Customer Feedback</div>
+</header>
+
+<div class="main">
+    <div class="search-box">
+        <input type="text" id="searchInput" class="search-input" placeholder="🔍 Search by Name, Username, Phone or City...">
+    </div>
+
+    <div class="stats-bar">
+        <span>All Customer Reviews</span>
+        <span class="count-badge" id="totalCount">0 Feedbacks</span>
+    </div>
+
+    <div id="loader" class="loader-wrap">
+        <div class="spinner"></div>
+        Loading feedbacks...
+    </div>
+
+    <div id="feedbackList" class="feedback-list"></div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getDatabase, ref, get, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAqyyGJt_t0ztknMudFVLmo6relkEa284g",
+        authDomain: "meadi-aqua-tech.firebaseapp.com",
+        databaseURL: "https://meadi-aqua-tech-default-rtdb.firebaseio.com",
+        projectId: "meadi-aqua-tech",
+        storageBucket: "meadi-aqua-tech.firebasestorage.app",
+        messagingSenderId: "531151217708",
+        appId: "1:531151217708:web:b30b6e1a0bf7fa60f29d89",
+        measurementId: "G-QW495L6JVE"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    let allFeedbacks = [];
+
+    async function loadFeedbacks() {
+        const loader = document.getElementById("loader");
+        const listEl = document.getElementById("feedbackList");
+        loader.style.display = "block";
+        listEl.innerHTML = "";
+
+        try {
+            const snap = await get(ref(db, "customer_feedback"));
+            allFeedbacks = [];
+
+            if (snap.exists()) {
+                const raw = snap.val();
+                Object.keys(raw).forEach(key => {
+                    allFeedbacks.push({ id: key, ...raw[key] });
+                });
+                allFeedbacks.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            }
+            renderList(allFeedbacks);
+        } catch (err) {
+            console.error("Error fetching feedbacks:", err);
+            listEl.innerHTML = `<div class="loader-wrap" style="color:#ef4444;">Failed to load feedbacks.</div>`;
+        } finally {
+            loader.style.display = "none";
+        }
+    }
+
+    function renderList(items) {
+        const listEl = document.getElementById("feedbackList");
+        const countEl = document.getElementById("totalCount");
+        listEl.innerHTML = "";
+        countEl.innerText = `${items.length} Feedback${items.length === 1 ? '' : 's'}`;
+
+        if (items.length === 0) {
+            listEl.innerHTML = `<div class="loader-wrap">No feedback records found.</div>`;
+            return;
+        }
+
+        items.forEach(item => {
+            const stars = "⭐".repeat(Number(item.rating) || 5);
+            const dateStr = item.createdAt
+                ? new Date(item.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                : "Recent";
+
+            const card = document.createElement("div");
+            card.className = "fb-card";
+            card.innerHTML = `
+                <div class="fb-top">
+                    <h3 class="user-title">${item.name || 'Customer'} <span>(@${item.username || 'user'})</span></h3>
+                    <div class="star-badge">${stars} (${item.rating || 5}/5)</div>
+                </div>
+                <div class="meta-pills">
+                    ${item.phone ? `<a href="tel:${item.phone}" class="pill">📞 ${item.phone}</a>` : ''}
+                    ${item.city ? `<span class="pill">📍 ${item.city}</span>` : ''}
+                </div>
+                <div class="comment-box">${item.comment || ''}</div>
+                <div class="fb-bottom">
+                    <span class="date-text">🕒 ${dateStr}</span>
+                    <button class="btn-delete" data-id="${item.id}">
+                        <span class="btn-label">Delete</span>
+                        <span class="btn-spinner"></span>
+                    </button>
+                </div>
+            `;
+            listEl.appendChild(card);
+        });
+
+        document.querySelectorAll(".btn-delete").forEach(btn => {
+            btn.onclick = () => deleteFeedback(btn, btn.getAttribute("data-id"));
+        });
+    }
+
+    async function deleteFeedback(btn, id) {
+        if (!id) return;
+        if (!confirm("Are you sure you want to delete this feedback?")) return;
+
+        btn.classList.add("loading");
+        btn.disabled = true;
+
+        try {
+            await remove(ref(db, `customer_feedback/${id}`));
+            allFeedbacks = allFeedbacks.filter(f => f.id !== id);
+            renderList(allFeedbacks);
+        } catch (err) {
+            alert("Error deleting feedback.");
+            btn.classList.remove("loading");
+            btn.disabled = false;
+        }
+    }
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+        const q = e.target.value.toLowerCase().trim();
+        if (!q) {
+            renderList(allFeedbacks);
+            return;
+        }
+        const filtered = allFeedbacks.filter(item =>
+            (item.name || "").toLowerCase().includes(q) ||
+            (item.username || "").toLowerCase().includes(q) ||
+            (item.phone || "").toLowerCase().includes(q) ||
+            (item.city || "").toLowerCase().includes(q) ||
+            (item.comment || "").toLowerCase().includes(q)
+        );
+        renderList(filtered);
+    });
+
+    loadFeedbacks();
+</script>
+</body>
+</html>
