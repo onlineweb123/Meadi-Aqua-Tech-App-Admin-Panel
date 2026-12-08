@@ -20,6 +20,33 @@
             min-height: 100vh;
             background-color: #f0f2f5;
             padding: 20px;
+            position: relative;
+        }
+
+        /* மேல் வலது மூலையில் உள்ள சிறிய GST Bill பட்டன் */
+        .gst-corner-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            color: white;
+            text-decoration: none;
+            padding: 10px 18px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(37, 117, 252, 0.25);
+            transition: all 0.3s ease;
+            letter-spacing: 0.5px;
+        }
+
+        .gst-corner-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 18px rgba(37, 117, 252, 0.35);
+        }
+
+        .gst-corner-btn:active {
+            transform: scale(0.96);
         }
 
         h1 {
@@ -34,7 +61,7 @@
             display: flex;
             gap: 20px;
             width: 100%;
-            max-width: 800px; /* மூன்று பட்டன்கள் என்பதால் அகலத்தை கூட்டியுள்ளேன் */
+            max-width: 800px;
             flex-direction: column;
         }
 
@@ -54,21 +81,15 @@
             text-align: center;
         }
 
-        /* Photo Button */
+        /* Quotation Button */
         .photo-btn {
             background: linear-gradient(135deg, #00b09b, #96c93d);
             color: white;
         }
 
-        /* PDF Button */
+        /* Bill PDF & Photo Button */
         .pdf-btn {
             background: linear-gradient(135deg, #ff5f6d, #ffc371);
-            color: white;
-        }
-
-        /* Photo & PDF Button (புதிய பட்டன்) */
-        .both-btn {
-            background: linear-gradient(135deg, #6a11cb, #2575fc);
             color: white;
         }
 
@@ -93,12 +114,17 @@
             }
             .btn {
                 height: 150px;
-                flex: 1; /* மூன்று பட்டன்களும் சம அளவில் இருக்க */
+                flex: 1;
             }
         }
     </style>
 </head>
 <body>
+
+    <!-- மேல் வலது மூலையில் உள்ள சிறிய GST Bill பட்டன் -->
+    <a href="GST_Menu.html" class="gst-corner-btn">
+        GST Bill
+    </a>
 
     <h1>Online Quotation,Bill Generator</h1>
 
@@ -110,7 +136,6 @@
         <a href="online bill pdf.html" class="btn pdf-btn">
            Bill PDF & Photo
         </a>
-
     </div>
 
 </body>
