@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GST Quotation & Bill</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background-color: #f4f7fb;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #1e293b;
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .sub-text {
+            color: #64748b;
+            font-size: 0.95rem;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .button-container {
+            display: flex;
+            gap: 18px;
+            width: 100%;
+            max-width: 750px;
+            flex-direction: column;
+        }
+
+        .btn {
+            width: 100%;
+            height: 110px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            border-radius: 14px;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            text-align: center;
+            gap: 4px;
+        }
+
+        .btn span {
+            font-size: 0.85rem;
+            font-weight: 500;
+            opacity: 0.9;
+        }
+
+        /* GST Quotation Button - Teal / Mint */
+        .gst-quote-btn {
+            background: linear-gradient(135deg, #0d9488, #14b8a6);
+            color: #ffffff;
+        }
+
+        /* GST Bill Button - Royal Blue / Indigo */
+        .gst-bill-btn {
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            color: #ffffff;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        @media (min-width: 600px) {
+            h1 {
+                font-size: 2.2rem;
+            }
+            .button-container {
+                flex-direction: row;
+            }
+            .btn {
+                height: 135px;
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>GST Quotation & Bill</h1>
+    <p class="sub-text">Select an option to continue</p>
+
+    <div class="button-container">
+        <a href="GST_quotation.html" class="btn gst-quote-btn">
+            GST Quotation
+            <span>Create Quotation</span>
+        </a>
+
+        <a href="GST_Bill.html" class="btn gst-bill-btn">
+            GST Bill
+            <span>Create GST Invoice</span>
+        </a>
+    </div>
+
+</body>
+</html>
