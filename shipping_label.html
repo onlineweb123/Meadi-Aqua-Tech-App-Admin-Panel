@@ -43,7 +43,15 @@
       padding: 16px;
       margin-bottom: 16px;
     }
-    .card-title { font-size: 14px; font-weight: 800; color: var(--primary-dark); margin-bottom: 12px; }
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
 
     /* Autocomplete Search */
     .search-box { position: relative; }
@@ -114,6 +122,17 @@
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
     }
+    .load-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2.2px solid rgba(0, 119, 182, 0.22);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      display: inline-block;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    .load-spinner.hidden { display: none; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     /* Live Preview Wrapper */
@@ -273,7 +292,10 @@
 
   <div class="container">
     <div class="card">
-      <div class="card-title">1. Search Customer / Order</div>
+      <div class="card-title">
+        <span>1. Search Customer / Order</span>
+        <span class="load-spinner" id="loadSpinner" aria-label="Loading orders"></span>
+      </div>
       <div class="search-box">
         <input type="text" id="custSearch" placeholder="Type Name, Phone, or Order ID (e.g., ORD-102)..." autocomplete="off" oninput="onSearchInput()" />
         <div class="suggestions" id="suggestionsList"></div>
@@ -391,6 +413,7 @@ Cuddalore, Tamil Nadu</textarea>
     scalePreview();
 
     async function loadData() {
+      const spinnerEl = document.getElementById("loadSpinner");
       try {
         const [uSnap, oSnap] = await Promise.all([
           get(ref(db, "users")),
@@ -432,6 +455,8 @@ Cuddalore, Tamil Nadu</textarea>
         }
       } catch (err) {
         console.error("Load error:", err);
+      } finally {
+        if (spinnerEl) spinnerEl.classList.add("hidden");
       }
     }
 
