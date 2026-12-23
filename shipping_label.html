@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shipping Label Generator | Meadi Aqua Tech</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- HTML2Canvas for downloading as A4 Image -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --primary: #0077b6;
+      --primary-dark: #025888;
+      --success: #16a34a;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 60px; }
+
+    header {
+      height: 62px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .header-title { font-size: 18px; font-weight: 800; color: var(--primary); }
+
+    .container { max-width: 560px; margin: 0 auto; padding: 16px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card-title { font-size: 14px; font-weight: 800; color: var(--primary-dark); margin-bottom: 12px; }
+
+    /* Autocomplete Search */
+    .search-box { position: relative; }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-top: 10px; margin-bottom: 4px; }
+    input, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      background: #f8fafc;
+      color: var(--text);
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--primary); background: #fff; }
+    textarea { resize: vertical; min-height: 60px; }
+
+    .suggestions {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+      max-height: 220px;
+      overflow-y: auto;
+      z-index: 50;
+      display: none;
+      margin-top: 4px;
+    }
+    .suggestions.show { display: block; }
+    .sug-item {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+    }
+    .sug-item:last-child { border-bottom: none; }
+    .sug-item:hover { background: #e0f2fe; }
+    .sug-name { font-size: 14px; font-weight: 700; color: var(--text); }
+    .sug-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .btn-download {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(0, 119, 182, 0.25);
+    }
+    .btn-download:disabled { opacity: 0.7; cursor: not-allowed; }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Live Preview Wrapper */
+    .preview-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    /* Scaled A4 Container for Capture */
+    .a4-preview-outer {
+      width: 100%;
+      overflow: hidden;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+    }
+
+    /* Real A4 aspect ratio: 794px x 1123px (96 DPI standard A4) */
+    #a4Sheet {
+      width: 794px;
+      height: 1123px;
+      background: #ffffff;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      transform-origin: top left;
+    }
+
+    /* Top Half of A4 (Label Area) */
+    .a4-top-half {
+      width: 794px;
+      height: 561px;
+      padding: 28px 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-bottom: 2px dashed #94a3b8; /* Cut line */
+      position: relative;
+    }
+    .cut-hint {
+      position: absolute;
+      bottom: -10px;
+      right: 34px;
+      background: #fff;
+      padding: 0 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+    }
+
+    .lbl-box {
+      border: 3px solid #0f172a;
+      border-radius: 10px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .lbl-header {
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .lbl-brand { font-size: 24px; font-weight: 800; letter-spacing: 0.5px; }
+    .lbl-order {
+      background: #fff;
+      color: #0f172a;
+      font-size: 18px;
+      font-weight: 800;
+      padding: 4px 14px;
+      border-radius: 6px;
+    }
+
+    .lbl-body {
+      padding: 18px 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .lbl-tag {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    .lbl-to-box {
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 14px;
+    }
+    .lbl-to-name { font-size: 26px; font-weight: 800; color: #0f172a; }
+    .lbl-to-addr { font-size: 18px; font-weight: 600; color: #1e293b; margin-top: 6px; line-height: 1.4; }
+    .lbl-to-phone { font-size: 22px; font-weight: 800; color: #0077b6; margin-top: 8px; }
+
+    .lbl-grid {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      margin-top: 12px;
+    }
+    .lbl-col-from { flex: 1; }
+    .lbl-col-prod {
+      min-width: 140px;
+      max-width: 280px;
+    }
+    .lbl-from-text { font-size: 14px; font-weight: 600; color: #334155; line-height: 1.45; }
+    .lbl-sender-phone {
+      font-size: 10px;
+      font-weight: 600;
+      color: #64748b;
+      margin-top: 6px;
+      letter-spacing: 0.2px;
+    }
+    .lbl-prod-box {
+      display: block;
+      width: 100%;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 14px;
+      text-align: right;
+    }
+    .lbl-prod-name { font-size: 15px; font-weight: 800; color: #0f172a; white-space: nowrap; }
+
+    .lbl-footer {
+      border-top: 2px solid #0f172a;
+      background: #f1f5f9;
+      padding: 8px 20px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    /* Bottom Half of A4 (Blank as requested) */
+    .a4-bottom-half {
+      width: 794px;
+      height: 562px;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-title">Shipping Label Generator</div>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <div class="card-title">1. Search Customer / Order</div>
+      <div class="search-box">
+        <input type="text" id="custSearch" placeholder="Type Name, Phone, or Order ID (e.g., ORD-102)..." autocomplete="off" oninput="onSearchInput()" />
+        <div class="suggestions" id="suggestionsList"></div>
+      </div>
+
+      <label>Order ID</label>
+      <input type="text" id="inOrderId" placeholder="ORD-102" oninput="updatePreview()" />
+
+      <label>Customer Name (To)</label>
+      <input type="text" id="inToName" placeholder="Customer Name" oninput="updatePreview()" />
+
+      <label>Delivery Address (To)</label>
+      <textarea id="inToAddr" placeholder="Full delivery address..." oninput="updatePreview()"></textarea>
+
+      <label>Customer Phone</label>
+      <input type="tel" id="inToPhone" placeholder="Phone Number" oninput="updatePreview()" />
+
+      <label>Alternate Phone Number (Optional)</label>
+      <input type="tel" id="inToPhone2" placeholder="Optional second phone number..." oninput="updatePreview()" />
+
+      <label>Product / Items Summary</label>
+      <input type="text" id="inProduct" placeholder="e.g., ERA Water Purifier (Qty: 1)" oninput="updatePreview()" />
+
+      <label>From Address</label>
+      <textarea id="inFromAddr" oninput="updatePreview()">Meadi Aqua Tech
+Cuddalore, Tamil Nadu</textarea>
+
+      <label>Sender Phone (Shown very small under From)</label>
+      <input type="tel" id="inFromPhone" value="9344165879" placeholder="Sender Phone Number" oninput="updatePreview()" />
+
+      <button type="button" class="btn-download" id="downloadBtn" onclick="downloadA4Label()">
+        📥 Download A4 Label Image (Top Half Only)
+      </button>
+    </div>
+
+    <div class="preview-label">Live A4 Preview (Bottom half stays blank for cutting)</div>
+    <div class="a4-preview-outer" id="previewOuter">
+      <div id="a4Sheet">
+        <!-- TOP HALF -->
+        <div class="a4-top-half">
+          <div class="lbl-box">
+            <div class="lbl-header">
+              <div class="lbl-brand">MEADI AQUA TECH</div>
+              <div class="lbl-order" id="pvOrderId">ORD---</div>
+            </div>
+            <div class="lbl-body">
+              <div class="lbl-to-box">
+                <div class="lbl-tag">TO (DELIVERY ADDRESS):</div>
+                <div class="lbl-to-name" id="pvToName">Customer Name</div>
+                <div class="lbl-to-addr" id="pvToAddr">Delivery Address will appear here...</div>
+                <div class="lbl-to-phone" id="pvToPhone">📞 ----------</div>
+              </div>
+              <div class="lbl-grid">
+                <div class="lbl-col-from">
+                  <div class="lbl-tag">FROM:</div>
+                  <div class="lbl-from-text" id="pvFromAddr">Meadi Aqua Tech<br>Cuddalore, Tamil Nadu</div>
+                  <div class="lbl-sender-phone" id="pvFromPhone">Sent by: 9344165879</div>
+                </div>
+                <div class="lbl-col-prod">
+                  <div class="lbl-prod-box">
+                    <div class="lbl-tag" style="margin-bottom:2px; font-size:10px;">ORDER DETAILS</div>
+                    <div class="lbl-prod-name" id="pvProduct">Product Name</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="lbl-footer">
+              <span>⚠️ FRAGILE - HANDLE WITH CARE</span>
+              <span id="pvDate">Date: --/--/----</span>
+            </div>
+          </div>
+          <div class="cut-hint">✂ Cut along this dashed line</div>
+        </div>
+        <!-- BOTTOM HALF (BLANK) -->
+        <div class="a4-bottom-half"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAqyyGJt_t0ztknMudFVLmo6relkEa284g",
+      authDomain: "meadi-aqua-tech.firebaseapp.com",
+      databaseURL: "https://meadi-aqua-tech-default-rtdb.firebaseio.com",
+      projectId: "meadi-aqua-tech",
+      storageBucket: "meadi-aqua-tech.firebasestorage.app",
+      messagingSenderId: "531151217708",
+      appId: "1:531151217708:web:b30b6e1a0bf7fa60f29d89"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    let ordersData = {};
+    let usersData = {};
+    let mergedList = [];
+
+    // Set today's date
+    const today = new Date();
+    document.getElementById("pvDate").textContent =
+      `Date: ${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+
+    // Scale A4 preview to fit mobile screen neatly
+    function scalePreview() {
+      const outer = document.getElementById("previewOuter");
+      const sheet = document.getElementById("a4Sheet");
+      const scale = outer.clientWidth / 794;
+      sheet.style.transform = `scale(${scale})`;
+      outer.style.height = `${1123 * scale}px`;
+    }
+    window.addEventListener("resize", scalePreview);
+    scalePreview();
+
+    async function loadData() {
+      try {
+        const [uSnap, oSnap] = await Promise.all([
+          get(ref(db, "users")),
+          get(ref(db, "tracking_order"))
+        ]);
+        if (uSnap.exists()) usersData = uSnap.val();
+        if (oSnap.exists()) ordersData = oSnap.val();
+
+        // Build searchable list prioritizing active orders
+        mergedList = Object.keys(ordersData).map((key) => {
+          const o = ordersData[key] || {};
+          const u = usersData[key] || {};
+          const items = Array.isArray(o.items) ? o.items : [];
+          const prodText = items.map(i => `${i.productName || 'Item'} (x${i.quantity || 1})`).join(", ");
+          return {
+            key,
+            orderId: o.orderId || "",
+            name: o.customerName || u.name || key,
+            phone: o.phone || u.phone || "",
+            address: o.nextLocation || o.toLocation || u.address || "",
+            from: o.fromLocation || "Meadi Aqua Tech\nCuddalore, Tamil Nadu",
+            product: prodText || "RO Water Purifier"
+          };
+        });
+
+        // Auto-select customer if URL has ?user=... or ?orderId=...
+        const urlParams = new URLSearchParams(window.location.search);
+        const targetUser = (urlParams.get("user") || "").trim();
+        const targetOrderId = (urlParams.get("orderId") || "").trim();
+
+        if (targetUser || targetOrderId) {
+          const found = mergedList.find(m =>
+            (targetUser && m.key.toLowerCase() === targetUser.toLowerCase()) ||
+            (targetOrderId && m.orderId.toLowerCase() === targetOrderId.toLowerCase())
+          );
+          if (found) {
+            selectOrder(found.key);
+          }
+        }
+      } catch (err) {
+        console.error("Load error:", err);
+      }
+    }
+
+    window.onSearchInput = function() {
+      const q = document.getElementById("custSearch").value.trim().toLowerCase();
+      const listEl = document.getElementById("suggestionsList");
+      if (!q) {
+        listEl.classList.remove("show");
+        return;
+      }
+
+      const matches = mergedList.filter(item =>
+        `${item.orderId} ${item.name} ${item.phone} ${item.key}`.toLowerCase().includes(q)
+      );
+
+      if (!matches.length) {
+        listEl.innerHTML = `<div class="sug-item"><div class="sug-sub">No matching order found</div></div>`;
+        listEl.classList.add("show");
+        return;
+      }
+
+      listEl.innerHTML = matches.map((m) => `
+        <div class="sug-item" onclick="selectOrder('${m.key}')">
+          <div class="sug-name">${m.name} (${m.orderId || m.key})</div>
+          <div class="sug-sub">📞 ${m.phone} • ${m.product}</div>
+        </div>
+      `).join("");
+      listEl.classList.add("show");
+    };
+
+    window.selectOrder = function(key) {
+      const item = mergedList.find(m => m.key === key);
+      if (!item) return;
+
+      document.getElementById("custSearch").value = `${item.name} (${item.orderId})`;
+      document.getElementById("suggestionsList").classList.remove("show");
+
+      document.getElementById("inOrderId").value = item.orderId;
+      document.getElementById("inToName").value = item.name;
+      document.getElementById("inToAddr").value = item.address;
+      document.getElementById("inToPhone").value = item.phone;
+      document.getElementById("inToPhone2").value = "";
+      document.getElementById("inProduct").value = item.product;
+      document.getElementById("inFromAddr").value = item.from;
+
+      updatePreview();
+    };
+
+    window.updatePreview = function() {
+      document.getElementById("pvOrderId").textContent = document.getElementById("inOrderId").value.trim() || "ORD---";
+      document.getElementById("pvToName").textContent = document.getElementById("inToName").value.trim() || "Customer Name";
+      document.getElementById("pvToAddr").innerHTML = (document.getElementById("inToAddr").value.trim() || "Delivery Address...").replace(/\n/g, "<br>");
+
+      const phone1 = document.getElementById("inToPhone").value.trim();
+      const phone2 = document.getElementById("inToPhone2").value.trim();
+      let phoneDisplay = "----------";
+      if (phone1 && phone2) {
+        phoneDisplay = `${phone1}, ${phone2}`;
+      } else if (phone1) {
+        phoneDisplay = phone1;
+      } else if (phone2) {
+        phoneDisplay = phone2;
+      }
+      document.getElementById("pvToPhone").textContent = `📞 ${phoneDisplay}`;
+
+      document.getElementById("pvProduct").textContent = document.getElementById("inProduct").value.trim() || "Product Name";
+      document.getElementById("pvFromAddr").innerHTML = (document.getElementById("inFromAddr").value.trim() || "Meadi Aqua Tech, Cuddalore").replace(/\n/g, "<br>");
+      
+      const fromPhone = document.getElementById("inFromPhone").value.trim();
+      const pvFromPhoneEl = document.getElementById("pvFromPhone");
+      if (fromPhone) {
+        pvFromPhoneEl.textContent = `Sent by: ${fromPhone}`;
+        pvFromPhoneEl.style.display = "block";
+      } else {
+        pvFromPhoneEl.style.display = "none";
+      }
+    };
+
+    window.downloadA4Label = async function() {
+      const btn = document.getElementById("downloadBtn");
+      const sheet = document.getElementById("a4Sheet");
+      const originalTransform = sheet.style.transform;
+
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> Generating A4 Image...`;
+
+      try {
+        // Temporarily remove scale for crisp full-res A4 capture
+        sheet.style.transform = "none";
+        const canvas = await html2canvas(sheet, {
+          scale: 2, // High resolution for clear printing
+          width: 794,
+          height: 1123,
+          backgroundColor: "#ffffff",
+          useCORS: true
+        });
+        sheet.style.transform = originalTransform;
+
+        const orderId = document.getElementById("inOrderId").value.trim() || "Label";
+        const link = document.createElement("a");
+        link.download = `Meadi_Aqua_${orderId}_A4_Label.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      } catch (err) {
+        console.error(err);
+        alert("Failed to generate image.");
+        sheet.style.transform = originalTransform;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `📥 Download A4 Label Image (Top Half Only)`;
+      }
+    };
+
+    // Hide suggestions when clicking outside
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".search-box")) {
+        document.getElementById("suggestionsList").classList.remove("show");
+      }
+    });
+
+    loadData();
+  </script>
+</body>
+</html>
