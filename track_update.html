@@ -150,6 +150,35 @@
       background: #dcfce7;
       color: var(--success);
     }
+    /* New Label Button Row under status badge */
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .label-btn {
+      padding: 7px 14px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 2px 6px rgba(0, 119, 182, 0.22);
+      flex-shrink: 0;
+    }
+    .label-btn:active {
+      transform: scale(0.97);
+    }
+
     .coupon-pill {
       display: inline-block;
       margin-top: 6px;
@@ -560,6 +589,15 @@
       renderOrdersList();
     };
 
+    // Opens shipping label page with customer's Order ID & Username
+    window.openShippingLabel = function(username, orderId) {
+      const params = new URLSearchParams({
+        orderId: orderId || "",
+        user: username || ""
+      });
+      window.location.href = `shipping_label.html?${params.toString()}`;
+    };
+
     async function loadInitialData() {
       try {
         const [uSnap, oSnap, cSnap] = await Promise.all([
@@ -947,8 +985,13 @@
               <span class="oid-badge">${o.orderId || "--"}</span>
               <span class="step-badge ${isDelivered ? "delivered" : ""}">${stepLabels[currentStep] || "1. Confirmed"}</span>
             </div>
-            <div class="cust-name">${o.customerName || o.key}</div>
-            <div class="cust-sub">${o.phone || "No Phone"} • ${o.key}</div>
+            <div class="label-row">
+              <div>
+                <div class="cust-name">${o.customerName || o.key}</div>
+                <div class="cust-sub">${o.phone || "No Phone"} • ${o.key}</div>
+              </div>
+              <button type="button" class="label-btn" onclick="openShippingLabel('${o.key}', '${o.orderId || ""}')">📦 Label</button>
+            </div>
             ${discountBadge}
             <div class="loc-line">📍 <b>Delivery To:</b> ${o.nextLocation || o.toLocation || "--"}</div>
             <div class="thumb-strip">
