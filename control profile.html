@@ -80,8 +80,18 @@
 
         .btn-primary { background: var(--primary); color: white; }
         .btn-success { background: var(--success); color: white; width: 100%; margin: 25px 0; }
-        .btn-danger { background: #fee2e2; color: var(--danger); padding: 8px 12px; font-size: 12px; border-radius: 8px; }
+        .btn-danger { background: #fee2e2; color: var(--danger); padding: 8px 12px; font-size: 12px; border-radius: 8px; min-width: auto; }
         .btn-danger:hover { background: var(--danger); color: white; }
+
+        /* Inline Edit Controls */
+        .action-group { display: flex; gap: 6px; flex-wrap: nowrap; }
+        .btn-edit { background: #e0f2fe; color: var(--primary); padding: 8px 12px; font-size: 12px; border-radius: 8px; min-width: auto; }
+        .btn-edit:hover { background: var(--primary); color: white; }
+        .btn-save-inline { background: #d1fae5; color: var(--success); padding: 8px 12px; font-size: 12px; border-radius: 8px; min-width: auto; }
+        .btn-save-inline:hover { background: var(--success); color: white; }
+        .btn-cancel-inline { background: #f1f5f9; color: var(--text-light); padding: 8px 12px; font-size: 12px; border-radius: 8px; min-width: auto; }
+        .btn-cancel-inline:hover { background: #e2e8f0; color: var(--text-dark); }
+        .inline-input { padding: 8px 10px; font-size: 13px; border-radius: 8px; min-width: 120px; }
 
         .user-found { display: none; animation: fadeIn 0.4s ease-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
@@ -219,6 +229,7 @@
 
     let activeUsername = "";
     let currentHistory = [];
+    let editingIndex = -1;
 
     function setBtnLoading(btnId, isLoading) {
         const btn = document.getElementById(btnId);
@@ -229,7 +240,7 @@
     // --- AUTOMATIC WARRANTY CALCULATION FUNCTION ---
     function calculateAutoWarranty(dateVal) {
         if (!dateVal) return;
-        
+
         let installDate;
         if (typeof dateVal === 'string' && dateVal.includes('/')) {
             const parts = dateVal.split('/');
@@ -277,6 +288,7 @@
 
                 if (foundKey) {
                     activeUsername = foundKey;
+                    editingIndex = -1;
                     renderUserData(users[foundKey]);
                     document.getElementById('userResult').style.display = 'block';
                 } else {
@@ -312,7 +324,7 @@
     function renderUserData(user) {
         document.getElementById('displayName').innerText = `Customer: ${user.name} (${user.phone})`;
         document.getElementById('editModel').value = user.model || "";
-        
+
         // Installed Date-ஐ YYYY-MM-DD வடிவத்திற்கு மாற்றி காலண்டரில் அமைத்தல்
         let rawInstalled = user.installed || "";
         if (rawInstalled && rawInstalled.includes('/')) {
@@ -359,17 +371,60 @@
             }
 
             const row = document.createElement('tr');
-            row.innerHTML = `
-                <td><b>${item.type}</b></td>
-                <td>${formattedDate}</td>
-                <td><button class="btn btn-danger btn-sm">🗑</button></td>
-            `;
-            row.querySelector('button').onclick = () => {
-                if(confirm("Delete this record?")) {
-                    currentHistory.splice(index, 1);
+
+            if (editingIndex === index) {
+                row.innerHTML = `
+                    <td><input type="text" class="inline-input edit-type-input" value="${(item.type || '').replace(/"/g, '&quot;')}"></td>
+                    <td><input type="date" class="inline-input edit-date-input" value="${rawDate}"></td>
+                    <td>
+                        <div class="action-group">
+                            <button class="btn btn-save-inline">✅</button>
+                            <button class="btn btn-cancel-inline">✖</button>
+                        </div>
+                    </td>
+                `;
+
+                row.querySelector('.btn-save-inline').onclick = () => {
+                    const newType = row.querySelector('.edit-type-input').value.trim();
+                    const newDate = row.querySelector('.edit-date-input').value.trim();
+                    if (!newType || !newDate) {
+                        return alert("Please enter both Service Type and Date!");
+                    }
+                    currentHistory[index] = { type: newType, date: newDate };
+                    editingIndex = -1;
                     renderHistory();
-                }
-            };
+                };
+
+                row.querySelector('.btn-cancel-inline').onclick = () => {
+                    editingIndex = -1;
+                    renderHistory();
+                };
+            } else {
+                row.innerHTML = `
+                    <td><b>${item.type}</b></td>
+                    <td>${formattedDate}</td>
+                    <td>
+                        <div class="action-group">
+                            <button class="btn btn-edit btn-sm">✏️</button>
+                            <button class="btn btn-danger btn-sm">🗑</button>
+                        </div>
+                    </td>
+                `;
+
+                row.querySelector('.btn-edit').onclick = () => {
+                    editingIndex = index;
+                    renderHistory();
+                };
+
+                row.querySelector('.btn-danger').onclick = () => {
+                    if(confirm("Delete this record?")) {
+                        currentHistory.splice(index, 1);
+                        editingIndex = -1;
+                        renderHistory();
+                    }
+                };
+            }
+
             tbody.appendChild(row);
         });
     }
@@ -409,6 +464,7 @@
             alert("✅ Profile Updated Successfully!");
             document.getElementById('newServiceType').value = "";
             document.getElementById('newServiceDate').value = "";
+            editingIndex = -1;
             renderHistory();
         } catch (error) {
             alert("Update Failed!");
