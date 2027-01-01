@@ -112,17 +112,23 @@
         /* TABLE & LIST */
         .expiry-table-container { background: var(--white); border-radius: 20px; padding: 15px; border: 1px solid #fed7d7; margin-bottom: 30px; box-shadow: 0 4px 12px rgba(238, 93, 80, 0.1); }
         .table-wrapper { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; min-width: 500px; }
+        table { width: 100%; border-collapse: collapse; min-width: 550px; }
         th { text-align: left; font-size: 11px; color: var(--text-sub); padding: 10px; border-bottom: 1px solid var(--border); }
         td { padding: 12px 10px; font-size: 13px; border-bottom: 1px solid #f8fafc; }
 
         input[type="date"] { padding: 5px; border: 1px solid var(--border); border-radius: 5px; font-family: inherit; font-size: 12px; }
         .user-card { background: var(--white); padding: 15px; border-radius: 18px; border: 1px solid var(--border); display: flex; justify-content: space-between; margin-bottom: 10px; align-items: center; }
 
+        /* Side-by-side Action Buttons */
+        .action-btns { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; white-space: nowrap; }
+
         .save-btn { background: var(--success); color: white; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: bold; }
-        .hide-btn { background: #64748b; color: white; border: none; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: bold; margin-left: 4px; }
+        .wait-btn { background: var(--warning); color: white; border: none; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: bold; }
+        .unwait-btn { background: var(--primary); color: white; border: none; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: bold; }
+        .hide-btn { background: #64748b; color: white; border: none; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: bold; }
         .unhide-btn { background: var(--primary); color: white; border: none; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: bold; }
         .toggle-hidden-btn { background: none; border: 1px dashed var(--text-sub); color: var(--text-sub); padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: 11px; font-weight: bold; margin-top: 10px; width: 100%; text-align: center; }
+        .toggle-waiting-btn { background: none; border: 1px dashed var(--warning); color: #b45309; padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: 11px; font-weight: bold; margin-top: 10px; width: 100%; text-align: center; }
 
         .logout-btn { background: var(--danger); color: white; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 12px; }
 
@@ -212,6 +218,26 @@
                 <tbody id="expiryTableBody"></tbody>
             </table>
         </div>
+
+        <!-- Waiting List Section (Middle) -->
+        <button id="toggleWaitingBtn" class="toggle-waiting-btn" style="display:none;" onclick="toggleWaitingTable()">⏳ Show Waiting List</button>
+        <div id="waitingTableWrapper" class="table-wrapper" style="display:none; margin-top:15px; border-top:1px dashed var(--warning); padding-top:10px;">
+            <p style="color: #b45309; font-weight: 700; margin: 5px 0 10px 0; font-size: 12px;">⏳ Waiting List Users</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>CUSTOMER</th>
+                        <th>DUE STATUS</th>
+                        <th>FILTER</th>
+                        <th>AMC</th>
+                        <th>ACTION</th>
+                    </tr>
+                </thead>
+                <tbody id="waitingExpiryTableBody"></tbody>
+            </table>
+        </div>
+
+        <!-- Hidden Users Section (Bottom) -->
         <button id="toggleHiddenBtn" class="toggle-hidden-btn" style="display:none;" onclick="toggleHiddenTable()">👁️ Show Hidden Users</button>
         <div id="hiddenTableWrapper" class="table-wrapper" style="display:none; margin-top:15px; border-top:1px dashed var(--border); padding-top:10px;">
             <p style="color: var(--text-sub); font-weight: 700; margin: 5px 0 10px 0; font-size: 12px;">🙈 Hidden Due Users</p>
@@ -280,7 +306,7 @@
 
     function renderData(data) {
         const users = Object.entries(data);
-        let fCount = 0, aCount = 0, tableHTML = "", hiddenTableHTML = "", cardsHTML = "", hiddenUsersCount = 0;
+        let fCount = 0, aCount = 0, tableHTML = "", waitingTableHTML = "", hiddenTableHTML = "", cardsHTML = "", waitingUsersCount = 0, hiddenUsersCount = 0;
         const today = new Date();
 
         users.forEach(([userId, user]) => {
@@ -305,8 +331,28 @@
                         <td><input type="date" id="ef-${userId}" value="${user.lastFilterDate || ''}"></td>
                         <td><input type="date" id="ea-${userId}" value="${user.lastAMCDate || ''}"></td>
                         <td>
-                            <button class="save-btn" data-id="${userId}">Save</button>
-                            <button class="unhide-btn" data-id="${userId}">Unhide</button>
+                            <div class="action-btns">
+                                <button class="save-btn" data-id="${userId}">Save</button>
+                                <button class="wait-btn" data-id="${userId}">Wait</button>
+                                <button class="unhide-btn" data-id="${userId}">Unhide</button>
+                            </div>
+                        </td>
+                    </tr>`;
+                } else if(user.isWaiting) {
+                    waitingUsersCount++;
+                    waitingTableHTML += `<tr>
+                        <td><b>${user.name || 'Unknown'}</b></td>
+                        <td style="color:#b45309; font-size:10px; font-weight:bold;">
+                            ${fExp ? '● FILTER' : ''} ${aExp ? '● AMC' : ''}
+                        </td>
+                        <td><input type="date" id="ef-${userId}" value="${user.lastFilterDate || ''}"></td>
+                        <td><input type="date" id="ea-${userId}" value="${user.lastAMCDate || ''}"></td>
+                        <td>
+                            <div class="action-btns">
+                                <button class="save-btn" data-id="${userId}">Save</button>
+                                <button class="unwait-btn" data-id="${userId}">Active</button>
+                                <button class="hide-btn" data-id="${userId}">Hide</button>
+                            </div>
                         </td>
                     </tr>`;
                 } else {
@@ -320,8 +366,11 @@
                         <td><input type="date" id="ef-${userId}" value="${user.lastFilterDate || ''}"></td>
                         <td><input type="date" id="ea-${userId}" value="${user.lastAMCDate || ''}"></td>
                         <td>
-                            <button class="save-btn" data-id="${userId}">Save</button>
-                            <button class="hide-btn" data-id="${userId}">Hide</button>
+                            <div class="action-btns">
+                                <button class="save-btn" data-id="${userId}">Save</button>
+                                <button class="wait-btn" data-id="${userId}">Wait</button>
+                                <button class="hide-btn" data-id="${userId}">Hide</button>
+                            </div>
                         </td>
                     </tr>`;
                 }
@@ -339,16 +388,28 @@
         document.getElementById("userList").innerHTML = cardsHTML;
 
         const urgentSection = document.getElementById("urgentSection");
+        const toggleWaitingBtn = document.getElementById("toggleWaitingBtn");
         const toggleBtn = document.getElementById("toggleHiddenBtn");
 
-        if(tableHTML || hiddenTableHTML) {
+        if(tableHTML || waitingTableHTML || hiddenTableHTML) {
             urgentSection.style.display = "block";
             document.getElementById("expiryTableBody").innerHTML = tableHTML;
+            document.getElementById("waitingExpiryTableBody").innerHTML = waitingTableHTML;
             document.getElementById("hiddenExpiryTableBody").innerHTML = hiddenTableHTML;
+
+            if(waitingUsersCount > 0) {
+                toggleWaitingBtn.style.display = "block";
+                const isWaitingOpen = document.getElementById("waitingTableWrapper").style.display === "block";
+                toggleWaitingBtn.innerText = isWaitingOpen ? `⏳ Hide Waiting List (${waitingUsersCount})` : `⏳ Show Waiting List (${waitingUsersCount})`;
+            } else {
+                toggleWaitingBtn.style.display = "none";
+                document.getElementById("waitingTableWrapper").style.display = "none";
+            }
 
             if(hiddenUsersCount > 0) {
                 toggleBtn.style.display = "block";
-                toggleBtn.innerText = `👁️ Show Hidden Users (${hiddenUsersCount})`;
+                const isHiddenOpen = document.getElementById("hiddenTableWrapper").style.display === "block";
+                toggleBtn.innerText = isHiddenOpen ? `👁️ Hide Hidden Users (${hiddenUsersCount})` : `👁️ Show Hidden Users (${hiddenUsersCount})`;
             } else {
                 toggleBtn.style.display = "none";
                 document.getElementById("hiddenTableWrapper").style.display = "none";
@@ -357,6 +418,18 @@
             urgentSection.style.display = "none";
         }
     }
+
+    window.toggleWaitingTable = () => {
+        const wrapper = document.getElementById("waitingTableWrapper");
+        const btn = document.getElementById("toggleWaitingBtn");
+        if(wrapper.style.display === "none") {
+            wrapper.style.display = "block";
+            btn.innerText = btn.innerText.replace("Show", "Hide");
+        } else {
+            wrapper.style.display = "none";
+            btn.innerText = btn.innerText.replace("Hide", "Show");
+        }
+    };
 
     window.toggleHiddenTable = () => {
         const wrapper = document.getElementById("hiddenTableWrapper");
@@ -387,11 +460,35 @@
             }
         }
 
+        if(e.target.classList.contains('wait-btn')) {
+            const id = e.target.dataset.id;
+            loader.style.display = "inline-block";
+            try {
+                await update(ref(db, `users/${id}`), { isWaiting: true, isIgnored: false });
+                await loadAdminData();
+            } catch (err) {
+                alert("Wait Failed!");
+                loader.style.display = "none";
+            }
+        }
+
+        if(e.target.classList.contains('unwait-btn')) {
+            const id = e.target.dataset.id;
+            loader.style.display = "inline-block";
+            try {
+                await update(ref(db, `users/${id}`), { isWaiting: false });
+                await loadAdminData();
+            } catch (err) {
+                alert("Move to Active Failed!");
+                loader.style.display = "none";
+            }
+        }
+
         if(e.target.classList.contains('hide-btn')) {
             const id = e.target.dataset.id;
             loader.style.display = "inline-block";
             try {
-                await update(ref(db, `users/${id}`), { isIgnored: true });
+                await update(ref(db, `users/${id}`), { isIgnored: true, isWaiting: false });
                 await loadAdminData();
             } catch (err) {
                 alert("Hide Failed!");
@@ -403,7 +500,7 @@
             const id = e.target.dataset.id;
             loader.style.display = "inline-block";
             try {
-                await update(ref(db, `users/${id}`), { isIgnored: false });
+                await update(ref(db, `users/${id}`), { isIgnored: false, isWaiting: false });
                 await loadAdminData();
             } catch (err) {
                 alert("Unhide Failed!");
